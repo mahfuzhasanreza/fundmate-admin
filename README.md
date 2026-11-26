@@ -22,7 +22,7 @@ npm run dev
 
 ## API integration
 
-The UI calls the provided endpoints directly. Default base URL is `http://localhost:5000` (override with `VITE_API_BASE`).
+The UI calls the provided endpoints directly. Default base URL is `https://fundmate-server-six.vercel.app` (override with `VITE_API_BASE`).
 
 ### Requests used
 

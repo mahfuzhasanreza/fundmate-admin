@@ -1,4 +1,6 @@
-const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:5000";
+const API_BASE = (
+  import.meta.env.VITE_API_BASE || "https://fundmate-server-six.vercel.app"
+).replace(/\/+$/, "");
 
 const unwrapData = (payload) => {
   if (payload && typeof payload === "object" && "success" in payload) {
@@ -71,13 +73,15 @@ const normalizeCampaign = (campaign) => ({
   target: campaign.targetAmount || campaign.target || 0,
   raised: campaign.raisedAmount || campaign.raised || 0,
   status: titleCase(campaign.status || "active"),
-  campaignImage: campaign.campaignImage || campaign.images?.[0] || ""
+  campaignImage:
+    campaign.campaignImage || campaign.campaignImages?.[0] || campaign.images?.[0] || ""
 });
 
 const normalizeCampaignDetail = (campaign) => ({
   id: campaign._id || campaign.id,
   title: campaign.title || campaign.campaignTitle || "Campaign",
-  description: campaign.description || "",
+  description:
+    campaign.description || campaign.campaignStory || campaign.shortDescription || "",
   target: campaign.targetAmount || campaign.target || 0,
   raised: campaign.raisedAmount || campaign.raised || 0,
   status: titleCase(campaign.status || "active")
@@ -95,10 +99,16 @@ async function fetchJson(url, options) {
     headers: { "Content-Type": "application/json" },
     ...options
   });
+  const contentType = response.headers.get("content-type") || "";
+  const isJson = contentType.includes("application/json");
+  const body = isJson ? await response.json() : null;
   if (!response.ok) {
-    throw new Error(`Request failed: ${response.status}`);
+    throw new Error(body?.message || `Request failed: ${response.status}`);
   }
-  return response.json();
+  if (!isJson) {
+    throw new Error(`Unexpected non-JSON response from ${url}`);
+  }
+  return body;
 }
 
 export async function getDashboardOverview() {
