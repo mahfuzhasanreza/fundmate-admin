@@ -1,5 +1,7 @@
 import { Routes, Route, Navigate } from "react-router-dom";
 import Layout from "./components/Layout.jsx";
+import RequireAuth from "./auth/RequireAuth.jsx";
+import Login from "./pages/Login.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
 import Loans from "./pages/Loans.jsx";
 import LoanDetail from "./pages/LoanDetail.jsx";
@@ -12,6 +14,8 @@ import Donations from "./pages/Donations.jsx";
 export default function App() {
   return (
     <Routes>
+      <Route path="/login" element={<Login />} />
+      <Route element={<RequireAuth />}>
       <Route element={<Layout />}>
         <Route path="/" element={<Navigate to="/admin" replace />} />
         <Route path="/admin" element={<Dashboard />} />
@@ -22,6 +26,7 @@ export default function App() {
         <Route path="/admin/campaigns" element={<Campaigns />} />
         <Route path="/admin/campaigns/:id" element={<CampaignDetail />} />
         <Route path="/admin/donations" element={<Donations />} />
+      </Route>
       </Route>
       <Route path="*" element={<Navigate to="/admin" replace />} />
     </Routes>

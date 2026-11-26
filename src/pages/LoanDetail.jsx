@@ -3,7 +3,9 @@ import { useParams } from "react-router-dom";
 import StatusBadge from "../components/StatusBadge.jsx";
 import Loader from "../components/Loader.jsx";
 import { useToast } from "../components/Toast.jsx";
+import { useAuth } from "../auth/AuthContext.jsx";
 import {
+  GUEST_READ_ONLY_MESSAGE,
   getLoanRequestById,
   getLoanOffers,
   acceptLoanOffer
@@ -12,6 +14,7 @@ import {
 export default function LoanDetail() {
   const { id } = useParams();
   const { pushToast } = useToast();
+  const { isGuest } = useAuth();
   const [loan, setLoan] = useState(null);
   const [offers, setOffers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -47,9 +50,14 @@ export default function LoanDetail() {
 
   const handleAccept = async (offerId) => {
     setActionId(offerId);
-    await acceptLoanOffer(id, offerId);
-    pushToast("Offer accepted. Agreement draft created.", "success");
-    setActionId(null);
+    try {
+      await acceptLoanOffer(id, offerId);
+      pushToast("Offer accepted. Agreement draft created.", "success");
+    } catch (err) {
+      pushToast(err.message || "Could not accept offer.", "error");
+    } finally {
+      setActionId(null);
+    }
   };
 
   if (loading) {
@@ -150,7 +158,8 @@ export default function LoanDetail() {
                 </div>
                 <button
                   onClick={() => handleAccept(offer.id)}
-                  disabled={actionId === offer.id}
+                  disabled={isGuest || actionId === offer.id}
+                  title={isGuest ? GUEST_READ_ONLY_MESSAGE : undefined}
                   className="px-4 py-2 rounded-full bg-accent-600 text-white text-sm font-semibold disabled:opacity-60"
                 >
                   {actionId === offer.id ? "Accepting..." : "Accept offer"}

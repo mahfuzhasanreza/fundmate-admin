@@ -3,7 +3,9 @@ import { useParams } from "react-router-dom";
 import Loader from "../components/Loader.jsx";
 import StatusBadge from "../components/StatusBadge.jsx";
 import { useToast } from "../components/Toast.jsx";
+import { useAuth } from "../auth/AuthContext.jsx";
 import {
+  GUEST_READ_ONLY_MESSAGE,
   getCampaignDetail,
   getCampaignDonations,
   createCampaignDonation,
@@ -13,6 +15,7 @@ import {
 export default function CampaignDetail() {
   const { id } = useParams();
   const { pushToast } = useToast();
+  const { isGuest } = useAuth();
   const [campaign, setCampaign] = useState(null);
   const [donations, setDonations] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -57,18 +60,26 @@ export default function CampaignDetail() {
       message: "",
       date: form.date || new Date().toISOString().slice(0, 10)
     };
-    const result = await createCampaignDonation(id, payload);
-    setDonations((prev) => [result, ...prev]);
-    setCampaign((prev) => ({ ...prev, raised: prev.raised + payload.amount }));
-    setForm({ donor: "", amount: "", date: "" });
-    pushToast("Donation added successfully.", "success");
+    try {
+      const result = await createCampaignDonation(id, payload);
+      setDonations((prev) => [result, ...prev]);
+      setCampaign((prev) => ({ ...prev, raised: prev.raised + payload.amount }));
+      setForm({ donor: "", amount: "", date: "" });
+      pushToast("Donation added successfully.", "success");
+    } catch (err) {
+      pushToast(err.message || "Could not add donation.", "error");
+    }
   };
 
   const handleDelete = async (donationId, amount) => {
-    await deleteCampaignDonation(id, donationId);
-    setDonations((prev) => prev.filter((item) => item.id !== donationId));
-    setCampaign((prev) => ({ ...prev, raised: Math.max(prev.raised - amount, 0) }));
-    pushToast("Donation deleted.", "error");
+    try {
+      await deleteCampaignDonation(id, donationId);
+      setDonations((prev) => prev.filter((item) => item.id !== donationId));
+      setCampaign((prev) => ({ ...prev, raised: Math.max(prev.raised - amount, 0) }));
+      pushToast("Donation deleted.", "error");
+    } catch (err) {
+      pushToast(err.message || "Could not delete donation.", "error");
+    }
   };
 
   if (loading) {
@@ -139,7 +150,9 @@ export default function CampaignDetail() {
                     <p className="font-semibold">${donation.amount}</p>
                     <button
                       onClick={() => handleDelete(donation.id, donation.amount)}
-                      className="text-xs font-semibold text-rose-600"
+                      disabled={isGuest}
+                      title={isGuest ? GUEST_READ_ONLY_MESSAGE : undefined}
+                      className="text-xs font-semibold text-rose-600 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       Delete
                     </button>
@@ -186,7 +199,9 @@ export default function CampaignDetail() {
             </div>
             <button
               type="submit"
-              className="w-full py-2 rounded-full bg-accent-600 text-white text-sm font-semibold"
+              disabled={isGuest}
+              title={isGuest ? GUEST_READ_ONLY_MESSAGE : undefined}
+              className="w-full py-2 rounded-full bg-accent-600 text-white text-sm font-semibold disabled:opacity-60 disabled:cursor-not-allowed"
             >
               Upload donation
             </button>

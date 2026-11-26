@@ -1,3 +1,5 @@
+import { isGuestSession } from "../auth/session.js";
+
 const API_BASE = (
   import.meta.env.VITE_API_BASE || "https://fundmate-server-six.vercel.app"
 ).replace(/\/+$/, "");
@@ -111,6 +113,23 @@ async function fetchJson(url, options) {
   return body;
 }
 
+export const GUEST_READ_ONLY_MESSAGE =
+  "Guest mode is read-only. Sign in as admin to make changes.";
+
+function assertCanWrite() {
+  if (isGuestSession()) {
+    throw new Error(GUEST_READ_ONLY_MESSAGE);
+  }
+}
+
+export async function adminLogin(email, password) {
+  const data = await fetchJson(`${API_BASE}/api/admin/login`, {
+    method: "POST",
+    body: JSON.stringify({ email, password })
+  });
+  return unwrapData(data);
+}
+
 export async function getDashboardOverview() {
   const [loanRequests, campaigns] = await Promise.all([
     fetchJson(`${API_BASE}/api/loan-requests?status=pending`),
@@ -151,6 +170,7 @@ export async function getLoanOffers(id) {
 }
 
 export async function acceptLoanOffer(loanId, offerId) {
+  assertCanWrite();
   return fetchJson(`${API_BASE}/api/loan-requests/${loanId}/offers/${offerId}/accept`, {
     method: "POST"
   });
@@ -167,6 +187,7 @@ export async function getAgreementDetail(id) {
 }
 
 export async function markPaymentPaid(agreementId, paymentId) {
+  assertCanWrite();
   return fetchJson(
     `${API_BASE}/api/loan-agreements/${agreementId}/payments/${paymentId}/mark-paid`,
     {
@@ -176,12 +197,14 @@ export async function markPaymentPaid(agreementId, paymentId) {
 }
 
 export async function uploadPaymentReceipt(agreementId, paymentId) {
+  assertCanWrite();
   return fetchJson(`${API_BASE}/api/loan-agreements/${agreementId}/payments/${paymentId}/receipt`, {
     method: "POST"
   });
 }
 
 export async function rejectPayment(agreementId, paymentId) {
+  assertCanWrite();
   return fetchJson(`${API_BASE}/api/loan-agreements/${agreementId}/payments/${paymentId}/reject`, {
     method: "POST"
   });
@@ -203,6 +226,7 @@ export async function getCampaignDonations(id) {
 }
 
 export async function createCampaignDonation(id, payload) {
+  assertCanWrite();
   const data = await fetchJson(`${API_BASE}/api/campaigns/${id}/donations`, {
     method: "POST",
     body: JSON.stringify(payload)
@@ -211,6 +235,7 @@ export async function createCampaignDonation(id, payload) {
 }
 
 export async function deleteCampaignDonation(id, donationId) {
+  assertCanWrite();
   return fetchJson(`${API_BASE}/api/campaigns/${id}/donations/${donationId}`, {
     method: "DELETE"
   });

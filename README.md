@@ -9,8 +9,13 @@ npm install
 npm run dev
 ```
 
+## Login
+
+Admin login uses `POST /api/admin/login` on the server, which checks the `ADMIN_EMAIL` / `ADMIN_PASSWORD` env vars (optional `ADMIN_NAME`). Visitors can also choose **Continue as guest** for a read-only tour: all pages load live data, but actions that change data are disabled.
+
 ## Routes
 
+- `/login` Admin sign-in / guest entry
 - `/admin` Overview dashboard
 - `/admin/loans` Loan requests
 - `/admin/loans/:id` Loan detail + offers

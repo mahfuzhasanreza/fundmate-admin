@@ -3,7 +3,9 @@ import { useParams } from "react-router-dom";
 import Loader from "../components/Loader.jsx";
 import StatusBadge from "../components/StatusBadge.jsx";
 import { useToast } from "../components/Toast.jsx";
+import { useAuth } from "../auth/AuthContext.jsx";
 import {
+  GUEST_READ_ONLY_MESSAGE,
   getAgreementDetail,
   markPaymentPaid,
   uploadPaymentReceipt,
@@ -13,6 +15,7 @@ import {
 export default function AgreementDetail() {
   const { agreementId } = useParams();
   const { pushToast } = useToast();
+  const { isGuest } = useAuth();
   const [agreement, setAgreement] = useState(null);
   const [loading, setLoading] = useState(true);
   const [actionId, setActionId] = useState(null);
@@ -51,21 +54,26 @@ export default function AgreementDetail() {
 
   const handlePaymentAction = async (paymentId, action) => {
     setActionId(paymentId);
-    if (action === "mark") {
-      await markPaymentPaid(agreementId, paymentId);
-      updatePaymentStatus(paymentId, "Paid");
-      pushToast("Payment marked as paid.", "success");
+    try {
+      if (action === "mark") {
+        await markPaymentPaid(agreementId, paymentId);
+        updatePaymentStatus(paymentId, "Paid");
+        pushToast("Payment marked as paid.", "success");
+      }
+      if (action === "receipt") {
+        await uploadPaymentReceipt(agreementId, paymentId);
+        pushToast("Receipt uploaded successfully.", "success");
+      }
+      if (action === "reject") {
+        await rejectPayment(agreementId, paymentId);
+        updatePaymentStatus(paymentId, "Rejected");
+        pushToast("Payment rejected and flagged.", "error");
+      }
+    } catch (err) {
+      pushToast(err.message || "Payment action failed.", "error");
+    } finally {
+      setActionId(null);
     }
-    if (action === "receipt") {
-      await uploadPaymentReceipt(agreementId, paymentId);
-      pushToast("Receipt uploaded successfully.", "success");
-    }
-    if (action === "reject") {
-      await rejectPayment(agreementId, paymentId);
-      updatePaymentStatus(paymentId, "Rejected");
-      pushToast("Payment rejected and flagged.", "error");
-    }
-    setActionId(null);
   };
 
   if (loading) {
@@ -119,22 +127,25 @@ export default function AgreementDetail() {
                     <div className="flex flex-wrap gap-2">
                       <button
                         onClick={() => handlePaymentAction(payment.id, "mark")}
-                        disabled={actionId === payment.id}
-                        className="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700"
+                        disabled={isGuest || actionId === payment.id}
+                        title={isGuest ? GUEST_READ_ONLY_MESSAGE : undefined}
+                        className="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         Mark paid
                       </button>
                       <button
                         onClick={() => handlePaymentAction(payment.id, "receipt")}
-                        disabled={actionId === payment.id}
-                        className="px-3 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-700"
+                        disabled={isGuest || actionId === payment.id}
+                        title={isGuest ? GUEST_READ_ONLY_MESSAGE : undefined}
+                        className="px-3 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         Upload receipt
                       </button>
                       <button
                         onClick={() => handlePaymentAction(payment.id, "reject")}
-                        disabled={actionId === payment.id}
-                        className="px-3 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-700"
+                        disabled={isGuest || actionId === payment.id}
+                        title={isGuest ? GUEST_READ_ONLY_MESSAGE : undefined}
+                        className="px-3 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-700 disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         Reject payment
                       </button>
