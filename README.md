@@ -8,6 +8,8 @@ The administration dashboard for **FundMate**, a peer-to-peer lending and crowdf
 ![React Router](https://img.shields.io/badge/React%20Router-6-CA4245?logo=reactrouter&logoColor=white)
 ![Vercel](https://img.shields.io/badge/Deployed%20on-Vercel-000000?logo=vercel&logoColor=white)
 
+**Live dashboard:** https://fundmate-console.vercel.app
+
 ---
 
 ## Table of Contents
